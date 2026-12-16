@@ -51,6 +51,13 @@ iree_py_test(
 
 iree_py_test(
   NAME
+    tflite_import_options_test
+  SRCS
+    "tflite_import_options_test.py"
+)
+
+iree_py_test(
+  NAME
     formatting_test
   SRCS
     "formatting_test.py"

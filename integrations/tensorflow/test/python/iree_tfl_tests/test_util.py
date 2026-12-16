@@ -66,7 +66,6 @@ class TFLiteModelTest(testing.absltest.TestCase):
         self.workdir = _setup_artifacts_dir("download")
         print(f"TMPDIR = {self.workdir}")
         self.tflite_file = "/".join([self.workdir, "model.mlirbc"])
-        self.tflite_ir = "/".join([self.workdir, "tflite.mlirbc"])
         self.iree_ir = "/".join([self.workdir, "tosa.mlirbc"])
         if os.path.exists(self.model_path):
             self.tflite_file = self.model_path
@@ -146,7 +145,6 @@ class TFLiteModelTest(testing.absltest.TestCase):
             self.tflite_file,
             input_type="tosa",
             output_file=self.binary,
-            save_temp_tfl_input=self.tflite_ir,
             save_temp_iree_input=self.iree_ir,
             target_backends=[targets[absl.flags.FLAGS.target_backend]],
             import_only=False,

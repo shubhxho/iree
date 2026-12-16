@@ -12,6 +12,7 @@ import logging
 import os
 import tempfile
 import importlib.util
+import warnings
 from typing import List, Optional, Sequence, Set, Union
 
 from .debugging import TempFileSaver
@@ -58,10 +59,11 @@ class ImportOptions(CompilerOptions):
         specified and import_only=True, then the MLIR form will be written to
         the output file.
       import_extra_args: Extra arguments to pass to the iree-import-tf tool.
-      save_temp_tfl_input: Optionally save the IR that results from importing
-        the flatbuffer (prior to any further transformations).
-      save_temp_iree_input: Optionally save the IR that is the result of the
-        import (ready to be passed to IREE).
+      save_temp_iree_input: Optionally save the MLIR bytecode that is the
+        result of the import (ready to be passed to IREE).
+      save_temp_tfl_input: Deprecated alias for save_temp_iree_input. The
+        importer goes straight from the flatbuffer to TOSA, so there is no
+        separate TFLite-level IR to save.
     """
 
     input_arrays: Sequence[str] = ()
@@ -71,6 +73,17 @@ class ImportOptions(CompilerOptions):
     save_temp_tfl_input: Optional[str] = None
     save_temp_iree_input: Optional[str] = None
     input_type: Optional[str] = "tosa"
+
+    def __post_init__(self):
+        super().__post_init__()
+        if self.save_temp_tfl_input is not None:
+            warnings.warn(
+                "save_temp_tfl_input is deprecated, use save_temp_iree_input",
+                DeprecationWarning,
+                stacklevel=4,
+            )
+            if self.save_temp_iree_input is None:
+                self.save_temp_iree_input = self.save_temp_tfl_input
 
 
 def compile_file(fb_path: str, **kwargs):
@@ -95,11 +108,11 @@ def compile_file(fb_path: str, **kwargs):
         elif options.save_temp_iree_input:
             # Saving the file, use tfs.
             tfl_iree_input = tfs.alloc_optional(
-                "tfl-iree-input.mlir", export_as=options.save_temp_iree_input
+                "tfl-iree-input.mlirbc", export_as=options.save_temp_iree_input
             )
         else:
             # Not saving the file, so generate a loose temp file without tfs.
-            tfl_iree_input = os.path.join(tmpdir, "tfl-iree-input.mlir")
+            tfl_iree_input = os.path.join(tmpdir, "tfl-iree-input.mlirbc")
 
         __main__.tflite_to_tosa(
             flatbuffer=fb_path,
